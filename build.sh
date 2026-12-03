@@ -8,6 +8,7 @@ WORK="${LLVM_BUILD_WORK:-$REPOSITORY/out}"
 SOURCE_ARCHIVE="llvm-project-$LLVM_VERSION.src.tar.xz"
 SOURCE_URL="https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION/$SOURCE_ARCHIVE"
 SOURCE_PROJECTS=(llvm clang lld cmake third-party libc libunwind/include)
+SOURCE_SYMLINKS_NOT_BUILT=("*/clang/test" "*/llvm/utils/mlgo-utils/*.py")
 
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) PLATFORM="macos-arm64" ;;
@@ -55,6 +56,7 @@ fetch_llvm_source() {
   rm -rf "$WORK/source.partial"
   mkdir -p "$WORK/source.partial"
   tar -xf "$WORK/$SOURCE_ARCHIVE" -C "$WORK/source.partial" --strip-components=1 \
+    "${SOURCE_SYMLINKS_NOT_BUILT[@]/#/--exclude=}" \
     "${SOURCE_PROJECTS[@]/#/llvm-project-$LLVM_VERSION.src/}"
   mv "$WORK/source.partial" "$WORK/source"
   rm -f "$WORK/$SOURCE_ARCHIVE"
