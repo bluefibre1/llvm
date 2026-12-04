@@ -1,13 +1,16 @@
 # llvm
 
-Prebuilt LLVM, clang and lld: static libraries and
-headers, one package per platform, published as release assets. This
-repository holds no LLVM source.
+Prebuilt LLVM, clang and lld: the static libraries listed in
+`libraries` and all headers, one package per platform, published as
+release assets. This repository holds no LLVM source.
 
 ## What a package is
 
 `llvm-<version>-<platform>.tar.gz` unpacks to one folder with `lib/`,
-`include/` and a `package` file naming it. Release build, no debug
+`include/` and a `package` file naming it. `lib/` holds one static library
+per line of `libraries` and nothing else but clang's resource headers in
+`lib/clang/<major>/include`; there are no CMake files. `include/` holds the
+LLVM, clang and lld headers, generated ones included. Release build, no debug
 information, no assertions, targets AArch64 and X86, the linker for
 Mach-O, ELF and COFF.
 
@@ -16,6 +19,15 @@ Mach-O, ELF and COFF.
 | `macos-arm64` | `macos-latest` | needs the system zlib |
 | `linux-x64` | `ubuntu-22.04` | needs zlib |
 | `windows-x64` | `windows-latest` | clang-cl, static runtime (`/MT`), no zlib |
+
+## Choosing the libraries
+
+`libraries` lists one target name per line (`LLVMCore`, `clangSema`).
+`build.sh` hands them to CMake as distribution components with the header
+components and builds `install-distribution`, so only those libraries and
+what they need are compiled, and it fails if the installed libraries
+differ from the list. A library a listed one links to must be listed too,
+or CMake refuses to configure.
 
 ## Making a release
 

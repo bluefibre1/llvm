@@ -9,6 +9,7 @@ SOURCE_ARCHIVE="llvm-project-$LLVM_VERSION.src.tar.xz"
 SOURCE_URL="https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION/$SOURCE_ARCHIVE"
 SOURCE_PROJECTS=(llvm clang lld cmake third-party libc libunwind/include)
 SOURCE_SYMLINKS_NOT_BUILT=("*/clang/test" "*/llvm/utils/mlgo-utils/*.py")
+HEADER_COMPONENTS=(llvm-headers clang-headers clang-resource-headers lld-headers)
 
 case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) PLATFORM="macos-arm64" ;;
@@ -62,12 +63,21 @@ fetch_llvm_source() {
   rm -f "$WORK/$SOURCE_ARCHIVE"
 }
 
+list_shipped_libraries() {
+  grep . "$REPOSITORY/libraries"
+}
+
+join_distribution_components() {
+  { list_shipped_libraries; printf '%s\n' "${HEADER_COMPONENTS[@]}"; } | paste -sd';' -
+}
+
 build_static_libraries() {
   cmake -S "$WORK/source/llvm" -B "$WORK/build" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$WORK/$PACKAGE" \
     -DLLVM_ENABLE_PROJECTS="clang;lld" \
     -DLLVM_TARGETS_TO_BUILD="AArch64;X86" \
+    -DLLVM_DISTRIBUTION_COMPONENTS="$(join_distribution_components)" \
     -DLLVM_ENABLE_ASSERTIONS=OFF \
     -DBUILD_SHARED_LIBS=OFF \
     -DLLVM_BUILD_LLVM_DYLIB=OFF \
@@ -92,11 +102,28 @@ build_static_libraries() {
     -DLLD_BUILD_TOOLS=OFF \
     "${PLATFORM_OPTIONS[@]}"
   rm -rf "$WORK/$PACKAGE"
-  cmake --build "$WORK/build" --config Release --target install --parallel "$JOBS"
+  cmake --build "$WORK/build" --config Release --target install-distribution --parallel "$JOBS"
+}
+
+installed_library_names() {
+  local file
+  for file in "$WORK/$PACKAGE"/lib/*.a "$WORK/$PACKAGE"/lib/*.lib; do
+    [ -e "$file" ] || continue
+    file="$(basename "$file")"
+    file="${file%.*}"
+    echo "${file#lib}"
+  done
+}
+
+check_only_shipped_libraries_are_installed() {
+  if ! diff <(installed_library_names | LC_ALL=C sort) <(list_shipped_libraries | LC_ALL=C sort); then
+    echo "build: the installed libraries are not the ones the libraries file lists" >&2
+    exit 1
+  fi
 }
 
 pack_libraries_and_headers() {
-  rm -rf "$WORK/$PACKAGE/bin" "$WORK/$PACKAGE/share" "$WORK/$PACKAGE/libexec"
+  check_only_shipped_libraries_are_installed
   echo "$PACKAGE" > "$WORK/$PACKAGE/package"
   tar -czf "$WORK/$PACKAGE.tar.gz" -C "$WORK" "$PACKAGE"
   echo "$(sha256_of "$WORK/$PACKAGE.tar.gz")  $PACKAGE.tar.gz" > "$WORK/$PACKAGE.tar.gz.sha256"
