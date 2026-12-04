@@ -18,6 +18,14 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - name: Install clang 23 and llvm-profdata 23 from apt.llvm.org, the compiler the profile-guided build uses
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          curl -fsSL -o llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23
+          sudo apt-get install --yes llvm-23 libclang-rt-23-dev
+          rm llvm.sh
       - name: Install the clang-cl release Visual Studio's standard library requires
         if: ${{ runner.os == 'Windows' }}
         shell: bash
@@ -27,7 +35,7 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - name: Build LLVM, clang and lld as static libraries
+      - name: Build LLVM, clang and lld as static libraries, profile-guided by training clang and lld on building llvm-tblgen
         shell: bash
         run: ./build.sh
       - uses: actions/upload-artifact@v4

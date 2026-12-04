@@ -12,13 +12,14 @@ per line of `libraries` and nothing else but clang's resource headers in
 `lib/clang/<major>/include`; there are no CMake files. `include/` holds the
 LLVM, clang and lld headers, generated ones included. Release build, no debug
 information, no assertions, targets AArch64 and X86, the linker for
-Mach-O, ELF and COFF.
+Mach-O, ELF and COFF. The libraries are built with profile-guided optimisation
+(see below).
 
 | Platform | Built on | Notes |
 |---|---|---|
-| `macos-arm64` | `macos-latest` | needs the system zlib |
-| `linux-x64` | `ubuntu-22.04` | needs zlib |
-| `windows-x64` | `windows-2022` | Ninja, clang-cl, static runtime (`/MT`), no zlib; links with the Visual Studio 2022 standard library or a newer one |
+| `macos-arm64` | `macos-latest` | Apple clang; needs the system zlib |
+| `linux-x64` | `ubuntu-22.04` | clang 23 from apt.llvm.org, libstdc++; needs zlib |
+| `windows-x64` | `windows-2022` | Ninja, clang-cl, lld-link, static runtime (`/MT`), no zlib; links with the Visual Studio 2022 standard library or a newer one |
 
 ## Choosing the libraries
 
@@ -28,6 +29,21 @@ components and builds `install-distribution`, so only those libraries and
 what they need are compiled, and it fails if the installed libraries
 differ from the list. A library a listed one links to must be listed too,
 or CMake refuses to configure.
+
+## Profile-guided optimisation
+
+`build.sh` builds in four steps, with one host clang per platform and the
+`llvm-profdata` that belongs to it:
+
+1. clang and lld alone, instrumented (`LLVM_BUILD_INSTRUMENTED=IR`).
+2. The training: those two build `llvm-tblgen` out of the same LLVM source,
+   as a Debug build (`-O0 -g`) and as a Release build, linking each with the
+   instrumented lld. The build fails if no `.profraw` file results.
+3. `llvm-profdata merge` of the raw profiles; the instrumented and training
+   builds are then deleted.
+4. The package build, with `LLVM_PROFDATA_FILE` set to the merged profile.
+
+The profile is only used; it is not part of the package.
 
 ## Making a release
 
@@ -49,6 +65,6 @@ run the workflow again with `release` checked.
 ## Building one platform locally
 
 `./build.sh` builds the package for the machine it runs on, under `out/`.
-It needs cmake, a C++ compiler and curl. On Windows it also needs Ninja and
-clang-cl, and must run from Git Bash started inside a Visual Studio x64
+It needs cmake, curl and the host clang with its `llvm-profdata` (Apple's on macOS, `clang-23` and `llvm-profdata-23` on Linux). On Windows it needs Ninja,
+clang-cl with lld-link and `llvm-profdata`, and must run from Git Bash started inside a Visual Studio x64
 developer environment (the x64 Native Tools Command Prompt).
