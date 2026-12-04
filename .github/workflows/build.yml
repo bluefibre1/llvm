@@ -18,6 +18,11 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - name: Enter the Visual Studio x64 developer environment
+        if: ${{ runner.os == 'Windows' }}
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - name: Build LLVM, clang and lld as static libraries
         shell: bash
         run: ./build.sh

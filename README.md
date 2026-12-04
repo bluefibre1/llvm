@@ -18,7 +18,7 @@ Mach-O, ELF and COFF.
 |---|---|---|
 | `macos-arm64` | `macos-latest` | needs the system zlib |
 | `linux-x64` | `ubuntu-22.04` | needs zlib |
-| `windows-x64` | `windows-latest` | clang-cl, static runtime (`/MT`), no zlib |
+| `windows-x64` | `windows-latest` | Ninja, clang-cl, static runtime (`/MT`), no zlib |
 
 ## Choosing the libraries
 
@@ -42,5 +42,6 @@ or CMake refuses to configure.
 ## Building one platform locally
 
 `./build.sh` builds the package for the machine it runs on, under `out/`.
-It needs cmake, a C++ compiler and curl; on Windows, run it from Git Bash
-with Visual Studio's ClangCL toolset installed.
+It needs cmake, a C++ compiler and curl. On Windows it also needs Ninja and
+clang-cl, and must run from Git Bash started inside a Visual Studio x64
+developer environment (the x64 Native Tools Command Prompt).
