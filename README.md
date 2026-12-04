@@ -7,7 +7,7 @@ release assets. This repository holds no LLVM source.
 ## What a package is
 
 `llvm-<version>-<platform>.tar.gz` unpacks to one folder with `lib/`,
-`include/` and a `package` file naming it. `lib/` holds one static library
+`include/` and the `version` file the package was built from. `lib/` holds one static library
 per line of `libraries` and nothing else but clang's resource headers in
 `lib/clang/<major>/include`; there are no CMake files. `include/` holds the
 LLVM, clang and lld headers, generated ones included. Release build, no debug

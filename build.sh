@@ -124,7 +124,7 @@ check_only_shipped_libraries_are_installed() {
 
 pack_libraries_and_headers() {
   check_only_shipped_libraries_are_installed
-  echo "$PACKAGE" > "$WORK/$PACKAGE/package"
+  cp "$REPOSITORY/version" "$WORK/$PACKAGE/version"
   tar -czf "$WORK/$PACKAGE.tar.gz" -C "$WORK" "$PACKAGE"
   echo "$(sha256_of "$WORK/$PACKAGE.tar.gz")  $PACKAGE.tar.gz" > "$WORK/$PACKAGE.tar.gz.sha256"
 }
