@@ -18,7 +18,7 @@ Mach-O, ELF and COFF.
 |---|---|---|
 | `macos-arm64` | `macos-latest` | needs the system zlib |
 | `linux-x64` | `ubuntu-22.04` | needs zlib |
-| `windows-x64` | `windows-latest` | Ninja, clang-cl, static runtime (`/MT`), no zlib |
+| `windows-x64` | `windows-2022` | Ninja, clang-cl, static runtime (`/MT`), no zlib; links with the Visual Studio 2022 standard library or a newer one |
 
 ## Choosing the libraries
 
