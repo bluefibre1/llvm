@@ -31,13 +31,20 @@ or CMake refuses to configure.
 
 ## Making a release
 
+The release tag is the LLVM version in `version`; nothing else names it.
+
 1. Change `version`: the LLVM version and the SHA-256 of its
-   `llvm-project-<version>.src.tar.xz`.
-2. Run the `build` workflow by hand. With no tag it only builds and keeps
-   the packages as workflow artifacts.
-3. Run it with a tag, for example `23.1.6-1`. It creates a draft release
-   with the three packages and `SHA256SUMS`.
-4. Publish the draft when the packages are good.
+   `llvm-project-<version>.src.tar.xz`. Commit and push it.
+2. Run the `build` workflow by hand with `release` unchecked. It builds the
+   three packages and keeps them as workflow artifacts.
+3. When the packages are good, run it again with `release` checked. If all
+   three packages build, it publishes a release tagged with the version,
+   holding the three packages and `SHA256SUMS`. It fails, and releases
+   nothing, if a release with that tag already exists.
+
+To replace the release of a version, delete it and its tag with
+`gh release delete <version> --cleanup-tag` (or from the release page), then
+run the workflow again with `release` checked.
 
 ## Building one platform locally
 

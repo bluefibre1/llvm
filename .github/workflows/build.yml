@@ -3,10 +3,10 @@ name: build
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: "Tag of a draft release to create with the packages; empty builds only"
-        required: false
-        default: ""
+      release:
+        description: "Publish a release tagged with the version file once all packages are built"
+        type: boolean
+        default: false
 
 jobs:
   package:
@@ -34,8 +34,8 @@ jobs:
             out/*.tar.gz.sha256
           if-no-files-found: error
 
-  draft-release:
-    if: ${{ inputs.release_tag != '' }}
+  release:
+    if: ${{ inputs.release }}
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -46,12 +46,17 @@ jobs:
         with:
           path: packages
           merge-multiple: true
-      - name: Create the draft release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          source version
+          if gh release view "$LLVM_VERSION" > /dev/null 2>&1; then
+            echo "release $LLVM_VERSION already exists; delete it and its tag first" >&2
+            exit 1
+          fi
           cat packages/*.sha256 > packages/SHA256SUMS
-          gh release create "${{ inputs.release_tag }}" --draft \
-            --title "${{ inputs.release_tag }}" \
+          gh release create "$LLVM_VERSION" \
+            --title "$LLVM_VERSION" \
             --notes "LLVM, clang and lld as static libraries with their headers. Targets: AArch64, X86." \
             packages/*.tar.gz packages/SHA256SUMS
