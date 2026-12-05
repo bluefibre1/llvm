@@ -58,7 +58,9 @@ The release tag is the LLVM version in `version`; nothing else names it.
    holding the three packages and `SHA256SUMS`. It fails, and releases
    nothing, if a release with that tag already exists.
 
-To replace the release of a version, delete it and its tag with
+To replace the release of a version, raise `LLVM_PACKAGE_REVISION` in
+`version`, so a package of the same LLVM version is told from the one it
+replaces. Commit and push it, delete the release and its tag with
 `gh release delete <version> --cleanup-tag` (or from the release page), then
 run the workflow again with `release` checked.
 
